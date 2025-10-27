@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Task Manager — Advanced (Offline)</title>
+
+  <!-- FullCalendar (global bundle) -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <!-- jsPDF (for report generation) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="header-content">
+      <div class="logo">
+        <div class="logo-icon">📚</div>
+        <h1>Student Task Manager</h1>
+        <span class="tagline">Advanced (Offline)</span>
+      </div>
+      <div class="header-controls">
+        <div class="search-container">
+          <input id="search" placeholder="Search tasks, tags, descriptions..." />
+          <span class="search-icon">🔍</span>
+        </div>
+        <div class="control-group">
+          <select id="filterStatus">
+            <option value="all">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="inprogress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+          <select id="sortBy">
+            <option value="deadlineAsc">Deadline ↑</option>
+            <option value="deadlineDesc">Deadline ↓</option>
+            <option value="titleAsc">Title A→Z</option>
+            <option value="priorityDesc">Priority H→L</option>
+          </select>
+          <button id="themeToggle" class="theme-toggle" title="Toggle dark mode">
+            <span class="theme-icon">🌓</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="left">
+      <form id="taskForm" class="card form-card" aria-label="Task form">
+        <h2 class="card-title">Add / Edit Task</h2>
+        <div class="input-group">
+          <label for="taskTitle">Task Title</label>
+          <input id="taskTitle" placeholder="Enter task title" required />
+        </div>
+        <div class="input-group">
+          <label for="taskDesc">Description</label>
+          <textarea id="taskDesc" placeholder="Add task description"></textarea>
+        </div>
+        <div class="row">
+          <div class="input-group half-width">
+            <label for="taskDeadline">Deadline</label>
+            <input id="taskDeadline" type="date" required />
+          </div>
+          <div class="input-group half-width">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority">
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="taskTags">Tags</label>
+          <input id="taskTags" placeholder="Tags (comma separated)" />
+        </div>
+        <div class="input-group">
+          <label for="taskSubtasks">Subtasks</label>
+          <input id="taskSubtasks" placeholder="Subtasks (pipe | separated)" />
+        </div>
+        <div class="row buttons">
+          <button type="submit" id="saveBtn" class="btn-primary">Save Task</button>
+          <button type="button" id="clearBtn" class="btn-secondary">Clear</button>
+        </div>
+      </form>
+
+      <div class="card quick-actions-card">
+        <h3 class="card-title">Quick Actions</h3>
+        <div class="action-buttons">
+          <button id="completeAllDue" class="action-btn complete-btn">
+            <span class="btn-icon">✅</span>
+            Mark today's tasks Completed
+          </button>
+          <button id="clearCompleted" class="action-btn delete-btn">
+            <span class="btn-icon">🗑️</span>
+            Delete all Completed
+          </button>
+          <button id="exportBtn" class="action-btn export-btn">
+            <span class="btn-icon">📤</span>
+            Export JSON
+          </button>
+          <input id="importFile" type="file" accept="application/json" style="display:none" />
+          <button id="importBtn" class="action-btn import-btn">
+            <span class="btn-icon">📥</span>
+            Import JSON
+          </button>
+          <button id="reportBtn" class="action-btn report-btn">
+            <span class="btn-icon">📊</span>
+            Generate PDF Report
+          </button>
+        </div>
+      </div>
+
+      <div class="card progress-card">
+        <h3 class="card-title">Progress & Analytics</h3>
+        <div class="progress-container">
+          <div class="progress-header">
+            <span>Task Completion</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progressWrap">
+            <div id="progressBar" class="progressBar"></div>
+          </div>
+          <p id="progressText">0/0 tasks completed</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="pendingCount">0</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="inProgressCount">0</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="completedCount">0</div>
+            <div class="stat-label">Completed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card calendar-card">
+        <h3 class="card-title">Calendar</h3>
+        <div id="calendar"></div>
+      </div>
+    </aside>
+
+    <section class="right">
+      <div class="card task-list-card">
+        <div class="card-header">
+          <h3>Tasks</h3>
+          <div class="task-count" id="taskCount">0 tasks</div>
+        </div>
+        <div id="taskList" class="taskList" role="list"></div>
+        <div id="infiniteLoader" class="loader">Load more tasks</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <small>Advanced offline version — Save files locally. Works without any server.</small>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
